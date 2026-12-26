@@ -1,7 +1,10 @@
 /Fluo-N2DH-GOWT1/
 /outputs/
 /pilot/
-/final/
+/final/*
+!/final/11032/
+/final/11032/*
+!/final/11032/config.json
 /pilot_run.ipynb
 /data.zip
 /.venv/
