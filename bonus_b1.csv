@@ -1,0 +1,4 @@
+mask,train_frames_0,train_cells_0,train_frames_1,train_cells_1,test_frames_0,test_cells_0,test_frames_1,test_cells_1,balanced_accuracy,f1,accuracy
+A,4,8,9,88,10,21,1,21,0.9047619048,0.9047619048,0.9047619048
+B,4,8,9,89,10,18,1,22,0.904040404,0.9047619048,0.9
+GT,4,8,9,89,10,18,1,22,0.8813131313,0.8780487805,0.875

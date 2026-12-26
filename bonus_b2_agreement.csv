@@ -1,0 +1,4 @@
+group,both_correct,only_A,only_B,both_wrong
+01,1,0,0,0
+02,12,0,0,7
+toplam,13,0,0,7

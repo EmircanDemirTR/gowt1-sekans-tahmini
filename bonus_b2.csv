@@ -1,0 +1,5 @@
+method,scope,n0,n1,accuracy,balanced_accuracy,f1
+A,tüm nesneler,380,369,0.6128170895,0.6137533875,0.6329113924
+A,ortak GT çekirdekleri,1,19,0.65,0.8157894737,0.7741935484
+B,tüm nesneler,390,396,0.6157760814,0.6152097902,0.6438679245
+B,ortak GT çekirdekleri,1,19,0.65,0.8157894737,0.7741935484

@@ -1,0 +1,5 @@
+method,scope,markers,unmatched_markers,border_excluded,n0,n1,accuracy,balanced_accuracy,f1
+A,eşleşen tüm nesneler,791,58,2,372,359,0.6142270862,0.6151758169,0.6299212598
+A,ortak izler çıkarıldı,791,58,2,17,36,0.8867924528,0.8235294118,0.9230769231
+B,eşleşen tüm nesneler,791,10,3,390,388,0.6118251928,0.6120076659,0.6370192308
+B,ortak izler çıkarıldı,791,10,3,16,48,0.875,0.75,0.9230769231

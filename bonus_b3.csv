@@ -1,0 +1,13 @@
+split,input,dimension,n0,n1,balanced_accuracy,f1
+test,tüm kare ortalaması,1,17,17,1,1
+test,"arka plan, 8 ölçü",8,17,17,0.9117647059,0.9032258065
+test,"çekirdek ortalaması, A",1,17,17,1,1
+test,"çekirdek ortalaması, B",1,17,17,1,1
+test,"D13, A",71,17,17,1,1
+test,"D13, B",71,17,17,1,1
+val,tüm kare ortalaması,1,16,16,1,1
+val,"arka plan, 8 ölçü",8,16,16,1,1
+val,"çekirdek ortalaması, A",1,16,16,1,1
+val,"çekirdek ortalaması, B",1,16,16,1,1
+val,"D13, A",71,16,16,1,1
+val,"D13, B",71,16,16,0.96875,0.9696969697
