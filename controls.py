@@ -144,7 +144,8 @@ def reference_mask_experiment(cells: pd.DataFrame, objects: Objects, gt_cells: p
             outside = np.bincount(labels[~region], minlength=labels.max() + 1)
             inside |= {(method, *key, int(i)) for i in positive_ids(labels) if outside[i] == 0}
     chosen = cells[[tuple(row) in inside for row in cells[KEY].itertuples(index=False, name=None)]]
-    tables = {m: t[t["valid"] == 1].set_index(FRAME_KEY) for m, t in [*chosen.groupby("method"), ("GT", gt_cells)]}
+    sources = {**{m: chosen[chosen["method"] == m] for m in objects}, "GT": gt_cells}
+    tables = {m: t[t["valid"] == 1].set_index(FRAME_KEY) for m, t in sources.items()}
     common = set.intersection(set(keys), *(set(t.index) for t in tables.values()))
     rows = []
     for method, table in tables.items():

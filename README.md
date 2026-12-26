@@ -27,7 +27,7 @@ python -m nbconvert --to notebook --execute main.ipynb --output-dir outputs
 
 ## Seed ve donanım
 
-Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğitim, karıştırma ve örnek seçimi bu değeri kullanıyor. Eğitim NVIDIA GeForce GTX 1650 (4 GB) üzerinde yapıldı. Süre ve seçilen epoch `config.json` içinde.
+Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğitim, karıştırma ve örnek seçimi bu değeri kullanıyor. Eğitim NVIDIA GeForce GTX 1650 (4 GB) üzerinde yapıldı. Seçilen epoch `config.json` içinde (`method_B.best_epoch`), süre `training.csv` dosyasının son satırında.
 
 ## Kod
 
@@ -59,7 +59,7 @@ Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğit
 - `control_*.csv`, `bonus_*.csv` kontrol incelemeleri ve isteğe bağlı deneyler.
 - `figures/` sayısal grafikler.
 
-CSV dosyalarında `sequence` sütununu metin olarak oku (`dtype={"sequence": str}`). Boş hücre tanımsız değer (NA) demek.
+CSV dosyalarında `sequence` sütununu metin olarak oku (`dtype={"sequence": str}`). `NA` tanımsız değer demek.
 
 Ham görüntü, maske ve bunları içeren şekiller depoda yok. Defterler onları yereldeki `outputs/` klasörüne yazıyor. Depodaki defterlerin çıktıları temizlendi.
 

@@ -19,7 +19,8 @@ def digest(path: str) -> str:
         total = hashlib.sha256()
         with np.load(path) as arrays:
             for name in sorted(arrays.files):
-                total.update(name.encode() + arrays[name].tobytes())
+                array = arrays[name]
+                total.update(f"{name} {array.dtype} {array.shape}".encode() + array.tobytes())
         return total.hexdigest()
     contents = Path(path).read_bytes()
     if not path.endswith(".pth"):
@@ -49,6 +50,8 @@ def verify_lock() -> str:
     if changed:
         raise ValueError(f"Test tahminleri kilitlendikten sonra değişen dosyalar: {', '.join(changed)}")
     git = lambda *args: subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
-    if git("status", "--porcelain", "--", str(LOCK), "predictions.csv", "config.json"):
-        raise ValueError("Test ölçütlerinden önce ayarları, tahminleri ve lock.json dosyasını commit'le.")
-    return git("log", "-1", "--format=%h", "--", str(LOCK))
+    commit = git("log", "-1", "--format=%h", "--", str(LOCK))
+    for name in (str(LOCK), "predictions.csv", "config.json"):
+        if not commit or git("ls-tree", "--object-only", commit, "--", name) != git("hash-object", name):
+            raise ValueError(f"{name} kilit commit'inde aynı içerikle yok. Test ölçütlerinden önce commit'le.")
+    return commit

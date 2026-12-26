@@ -69,8 +69,13 @@ def without_gt(labels: np.ndarray, gt: np.ndarray) -> np.ndarray:
 
 def fully_annotated(gt: np.ndarray, tra: np.ndarray, st: np.ndarray) -> bool:
     """TRA ve ST'de görülen her nesnenin ayrı bir GT karşılığı varsa kare tam işaretlidir."""
-    enough = len(positive_ids(gt)) >= max(len(positive_ids(tra)), len(positive_ids(st)))
-    return bool(gt.any()) and enough and len(without_gt(tra, gt)) == 0 and len(without_gt(st, gt)) == 0
+    for labels in (tra, st):
+        if not gt.any() or len(without_gt(labels, gt)):
+            return False
+        partners = [np.bincount(gt[(labels == i) & (gt > 0)]).argmax() for i in positive_ids(labels)]
+        if len(set(partners)) < len(partners):
+            return False
+    return True
 
 
 def _inventory_row(key: tuple[str, int]) -> dict:
@@ -107,7 +112,7 @@ def read_table(path: str | Path) -> pd.DataFrame:
 
 
 def write_table(table: pd.DataFrame, path: str | Path) -> None:
-    table.to_csv(path, index=False, encoding="utf-8", lineterminator="\n", float_format="%.10g")
+    table.to_csv(path, index=False, encoding="utf-8", lineterminator="\n", float_format="%.10g", na_rep="NA")
 
 
 def frame_keys(split: pd.DataFrame, *groups: str) -> list[tuple[str, int]]:

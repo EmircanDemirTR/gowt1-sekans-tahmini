@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from dataset import gt_region, split_of
+from dataset import fully_annotated, gt_region, split_of
 from objects import PostProcess, border_ids, extract_objects, fill_holes
 from seg_metrics import marker_errors, match_by_iou, match_markers, pixel_metrics
 
@@ -32,6 +32,11 @@ class SplitTests(unittest.TestCase):
         st[st == 5] = 0
         self.assertTrue(gt_region(gt, tra, st).all())
         self.assertFalse(gt_region(gt * 0, tra, st).any())
+
+    def test_two_objects_on_one_gt_are_not_full_coverage(self):
+        gt, seen = np.array([[0, 1, 1, 0, 2, 0]]), np.array([[0, 2, 3, 0, 0, 0]])
+        self.assertFalse(fully_annotated(gt, seen, seen))
+        self.assertTrue(fully_annotated(gt, gt, gt))
 
 
 class ObjectTests(unittest.TestCase):
