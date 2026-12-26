@@ -28,7 +28,10 @@ class SplitTests(unittest.TestCase):
         self.assertTrue(region[30, 20] and region[30, 33])
         self.assertFalse(region[30, 37] or region[30, 50] or region[30, 90])
         tra[tra == 2] = 0
+        self.assertFalse(gt_region(gt, tra, st).all())  # ST'deki ikinci nesnenin hâlâ GT karşılığı yok.
+        st[st == 5] = 0
         self.assertTrue(gt_region(gt, tra, st).all())
+        self.assertFalse(gt_region(gt * 0, tra, st).any())
 
 
 class ObjectTests(unittest.TestCase):
@@ -61,11 +64,15 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(pixel_metrics(a, b), {"dice": .5, "iou": 1 / 3, "precision": .5, "recall": .5})
         self.assertTrue(np.isnan(pixel_metrics(a & b & False, b)["precision"]))
 
+    def test_label_values_do_not_change_pixel_metrics(self):
+        labels = np.array([0, 1, 12, 12])
+        self.assertEqual(pixel_metrics(labels > 0, labels)["dice"], 1)
+
     def test_marker_error_types(self):
         tra = np.array([[1, 1, 0, 2, 3, 0, 4, 0, 7]])
         labels = np.array([[1, 2, 0, 3, 3, 0, 0, 4, 5]])
         errors = {name: ids.tolist() for name, ids in marker_errors(tra, labels).items()}
-        self.assertEqual(errors, {"missed": [4], "split": [1], "merged": [3], "spurious": [4], "clean": [7]})
+        self.assertEqual(errors, {"missed": [4], "split_markers": [1], "merged": [3], "spurious": [4], "clean": [7]})
 
     def test_iou_matching_is_one_to_one(self):
         reference, labels = np.zeros((10, 20), int), np.zeros((10, 20), int)

@@ -65,8 +65,8 @@ def split_touching(labels: np.ndarray, depth: float) -> np.ndarray:
         count += parts
     return result
 
-def extract_objects(mask: np.ndarray, config: PostProcess) -> np.ndarray:
-    """İkili maskeyi kare içinde 1..n numaralı nesne etiketlerine çevirir."""
+def clean_mask(mask: np.ndarray, config: PostProcess) -> np.ndarray:
+    """Alan filtresinden önceki morfolojik adımlar."""
     if config.fill_holes:
         mask = fill_holes(mask)
     if config.closing_size:
@@ -75,10 +75,20 @@ def extract_objects(mask: np.ndarray, config: PostProcess) -> np.ndarray:
             mask = fill_holes(mask)
     if config.opening_size:
         mask = _morph(mask, cv2.MORPH_OPEN, config.opening_size)
-    labels = drop_small(label(mask), config.min_area)
+    return mask
+
+
+def label_objects(cleaned: np.ndarray, config: PostProcess) -> np.ndarray:
+    """Temizlenmiş maskeyi alan sınırı ve gerekirse watershed ile 1..n numaralı nesnelere ayırır."""
+    labels = drop_small(label(cleaned), config.min_area)
     if config.watershed_depth and labels.any():
         labels = drop_small(split_touching(labels, config.watershed_depth), config.min_area)
     return labels
+
+
+def extract_objects(mask: np.ndarray, config: PostProcess) -> np.ndarray:
+    """İkili maskeyi kare içinde 1..n numaralı nesne etiketlerine çevirir."""
+    return label_objects(clean_mask(mask, config), config)
 
 
 def border_ids(labels: np.ndarray) -> np.ndarray:

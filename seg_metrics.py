@@ -13,6 +13,7 @@ def ratio(numerator: float, denominator: float) -> float:
 
 
 def pixel_metrics(predicted: np.ndarray, reference: np.ndarray, region: np.ndarray | None = None) -> dict:
+    predicted, reference = predicted > 0, reference > 0
     if region is not None:
         predicted, reference = predicted[region], reference[region]
     tp = int(np.count_nonzero(predicted & reference))
@@ -48,7 +49,7 @@ def marker_errors(tra: np.ndarray, labels: np.ndarray) -> dict:
     table = table[:, 1:]
     per_marker, per_object = table.sum(axis=1), table.sum(axis=0)
     shares_object = (table & (per_object > 1)).any(axis=1)
-    return {"missed": ids[per_marker == 0], "split": ids[per_marker > 1],
+    return {"missed": ids[per_marker == 0], "split_markers": ids[per_marker > 1],
             "merged": np.flatnonzero(per_object > 1) + 1, "spurious": np.flatnonzero(per_object == 0) + 1,
             "clean": ids[(per_marker == 1) & ~shares_object]}
 

@@ -62,9 +62,14 @@ def positive_ids(labels: np.ndarray) -> np.ndarray:
     return np.unique(labels[labels > 0])
 
 
-def unlabelled_markers(tra: np.ndarray, gt: np.ndarray) -> np.ndarray:
-    """GT/SEG nesnesiyle hiç örtüşmeyen TRA kimlikleri."""
-    return np.setdiff1d(positive_ids(tra), np.unique(tra[(tra > 0) & (gt > 0)]))
+def without_gt(labels: np.ndarray, gt: np.ndarray) -> np.ndarray:
+    """GT/SEG nesnesiyle hiç örtüşmeyen TRA veya ST kimlikleri."""
+    return np.setdiff1d(positive_ids(labels), np.unique(labels[(labels > 0) & (gt > 0)]))
+
+
+def fully_annotated(gt: np.ndarray, tra: np.ndarray, st: np.ndarray) -> bool:
+    """TRA ve ST'de görülen her nesnenin GT karşılığı varsa kare tam işaretlidir."""
+    return bool(gt.any()) and len(without_gt(tra, gt)) == 0 and len(without_gt(st, gt)) == 0
 
 
 def _inventory_row(key: tuple[str, int]) -> dict:
@@ -72,7 +77,6 @@ def _inventory_row(key: tuple[str, int]) -> dict:
     image, tra, gt, st = (read_raw(*key), *(read_label(*key, kind) for kind in ("TRA", "GT", "ST")))
     if tra is None or st is None or not image.shape == tra.shape == st.shape:
         raise ValueError(f"{sequence}/t{frame:03d}: ST veya TRA eksik ya da boyutu farklı.")
-    missing = None if gt is None else len(unlabelled_markers(tra, gt))
     return {
         "sequence": sequence, "frame": frame, "label": SEQUENCES.index(sequence),
         "split": split_of(frame), "height": image.shape[0], "width": image.shape[1],
@@ -80,7 +84,7 @@ def _inventory_row(key: tuple[str, int]) -> dict:
         "gt_seg": int(gt is not None), "st_seg": 1, "tra": 1,
         "tra_count": len(positive_ids(tra)), "st_count": len(positive_ids(st)),
         "gt_count": 0 if gt is None else len(positive_ids(gt)),
-        "gt_coverage": "yok" if gt is None else "tam" if missing == 0 else "kısmi",
+        "gt_coverage": "yok" if gt is None else "tam" if fully_annotated(gt, tra, st) else "kısmi",
         "midterm": next((name for (seq, name), used in MIDTERM_FRAMES.items()
                          if seq == sequence and frame in used), ""),
     }
@@ -131,15 +135,12 @@ def track_overlap(split: pd.DataFrame) -> pd.DataFrame:
 def gt_region(gt: np.ndarray, tra: np.ndarray, st: np.ndarray) -> np.ndarray:
     """GT kapsamı doğrulanan pikseller.
 
-    Karedeki bütün TRA işaretlerinin GT karşılığı varsa tüm kare kullanılır. Yoksa bölge, işaretli
-    çekirdeklerin GT_MARGIN piksel çevresidir ve GT'si olmayan bir nesneye daha yakın pikseller çıkarılır.
+    Kare tam işaretliyse tümü kullanılır. Değilse bölge, işaretli çekirdeklerin GT_MARGIN piksel
+    çevresidir ve GT'si olmayan bir nesneye daha yakın pikseller çıkarılır.
     """
-    missing = unlabelled_markers(tra, gt)
-    if len(missing) == 0:
-        return np.ones(gt.shape, dtype=bool)
     annotated = gt > 0
-    # GT'si olmayan nesneler: karşılıksız TRA işaretleri ve GT ile örtüşmeyen ST bölgeleri.
-    other_st = np.setdiff1d(positive_ids(st), np.unique(st[annotated & (st > 0)]))
-    other = (np.isin(tra, missing) | np.isin(st, other_st)) & ~annotated
+    if not annotated.any() or fully_annotated(gt, tra, st):
+        return np.full(gt.shape, annotated.any())
+    other = (np.isin(tra, without_gt(tra, gt)) | np.isin(st, without_gt(st, gt))) & ~annotated
     to_annotated = ndi.distance_transform_edt(~annotated)
     return (to_annotated <= GT_MARGIN) & (to_annotated < ndi.distance_transform_edt(~other))

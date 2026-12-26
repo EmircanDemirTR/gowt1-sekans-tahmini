@@ -12,10 +12,10 @@ import pandas as pd
 
 from classical import ClassicalConfig, classical_mask
 from dataset import positive_ids, read, read_label, read_raw
-from objects import PostProcess, extract_objects
+from objects import PostProcess, clean_mask, label_objects
 from seg_metrics import marker_errors, pixel_metrics, ratio
 
-WORKERS = 5
+WORKERS = 4
 MIDTERM_POST = PostProcess()  # Vizedeki E67: yalnız 50 piksel² alan sınırı.
 GRID = [MIDTERM_POST] + [
     PostProcess(True, closing, opening, area, depth)
@@ -37,8 +37,12 @@ def _score_frame(key: tuple[str, int], mask_dir: Path | None) -> list[dict]:
     else:
         masks = {None: read(mask_dir / key[0] / f"t{key[1]:03d}.png") > 0}
     rows = []
+    cleaned = {}  # Yalnız alan veya watershed ayarı değişen satırlar aynı morfoloji çıktısını paylaşır.
     for (c, mask), (index, config) in product(masks.items(), enumerate(GRID)):
-        labels = extract_objects(mask, config)
+        steps = (c, config.fill_holes, config.closing_size, config.opening_size)
+        if steps not in cleaned:
+            cleaned[steps] = clean_mask(mask, config)
+        labels = label_objects(cleaned[steps], config)
         rows.append({"adaptive_c": c, "config": index, "sequence": key[0], "frame": key[1],
                      "st_dice": pixel_metrics(labels > 0, st)["dice"], **marker_counts(tra, labels)})
     return rows
@@ -56,7 +60,7 @@ def search(keys: list[tuple[str, int]], mask_dir: Path | None = None) -> pd.Data
     frames = frames.assign(abs_error=error.abs(), bias=error)
     rows = []
     for (c, index), group in frames.groupby(["adaptive_c", "config"], dropna=False):
-        total = group[["markers", "objects", "clean", "missed", "split", "merged", "spurious"]].sum()
+        total = group[["markers", "objects", "clean", "missed", "split_markers", "merged", "spurious"]].sum()
         by_sequence = group.groupby("sequence")[["markers", "objects", "clean"]].sum()
         f1 = {f"f1_{s}": ratio(2 * r["clean"], r["markers"] + r["objects"]) for s, r in by_sequence.iterrows()}
         rows.append({"adaptive_c": c, **asdict(GRID[index]), "midterm": GRID[index] == MIDTERM_POST and c != ADAPTIVE_C[1],
