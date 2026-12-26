@@ -1,0 +1,16 @@
+/Fluo-N2DH-GOWT1/
+/outputs/
+/pilot/
+/final/
+/pilot_run.ipynb
+/data.zip
+/.venv/
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*.tif
+*.tiff
+*.zip
+*.docx
+/Rapor.pdf
+/UNet_Starter_v2.ipynb
