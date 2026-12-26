@@ -68,8 +68,9 @@ def without_gt(labels: np.ndarray, gt: np.ndarray) -> np.ndarray:
 
 
 def fully_annotated(gt: np.ndarray, tra: np.ndarray, st: np.ndarray) -> bool:
-    """TRA ve ST'de görülen her nesnenin GT karşılığı varsa kare tam işaretlidir."""
-    return bool(gt.any()) and len(without_gt(tra, gt)) == 0 and len(without_gt(st, gt)) == 0
+    """TRA ve ST'de görülen her nesnenin ayrı bir GT karşılığı varsa kare tam işaretlidir."""
+    enough = len(positive_ids(gt)) >= max(len(positive_ids(tra)), len(positive_ids(st)))
+    return bool(gt.any()) and enough and len(without_gt(tra, gt)) == 0 and len(without_gt(st, gt)) == 0
 
 
 def _inventory_row(key: tuple[str, int]) -> dict:

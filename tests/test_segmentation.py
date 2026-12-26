@@ -4,7 +4,7 @@ import numpy as np
 
 from dataset import gt_region, split_of
 from objects import PostProcess, border_ids, extract_objects, fill_holes
-from seg_metrics import marker_errors, match_by_iou, pixel_metrics
+from seg_metrics import marker_errors, match_by_iou, match_markers, pixel_metrics
 
 
 def disk(shape, center, radius):
@@ -73,6 +73,11 @@ class MetricTests(unittest.TestCase):
         labels = np.array([[1, 2, 0, 3, 3, 0, 0, 4, 5]])
         errors = {name: ids.tolist() for name, ids in marker_errors(tra, labels).items()}
         self.assertEqual(errors, {"missed": [4], "split_markers": [1], "merged": [3], "spurious": [4], "clean": [7]})
+
+    def test_marker_is_linked_only_to_its_largest_overlap(self):
+        tra = np.array([[1] * 5 + [2] * 7])
+        labels = np.array([[1] * 9 + [2] * 3])
+        self.assertEqual([(t, o) for t, o, _ in match_markers(tra, labels)], [(1, 1)])
 
     def test_iou_matching_is_one_to_one(self):
         reference, labels = np.zeros((10, 20), int), np.zeros((10, 20), int)

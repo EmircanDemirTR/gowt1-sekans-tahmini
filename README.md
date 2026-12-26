@@ -14,7 +14,8 @@ Vize projesi: [gowt1-hucre-sayimi](https://github.com/EmircanDemirTR/gowt1-hucre
 |---|---|---|
 | 1 | `UNet_Starter.ipynb` | `best_model.pth`, `training.csv`, `final/11032/` |
 | 2 | `main.ipynb` | `split.csv`, `cells.csv`, `frames.csv`, `selection.csv`, `predictions.csv`, `config.json`, `lock.json` |
-| 3 | `test_evaluation.ipynb` | `segmentation.csv` ve `metrics.csv` test satırları, kontrol ve bonus tabloları |
+| 3 | ayarlar, tahminler ve `lock.json` için commit | |
+| 4 | `test_evaluation.ipynb` | `segmentation.csv` ve `metrics.csv` test satırları, kontrol ve bonus tabloları |
 
 Defteri komut satırından çalıştırmak için:
 
@@ -49,6 +50,7 @@ Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğit
 - `training.csv` epoch bazlı kayıp, Dice ve süre.
 - `postprocess_trials.csv`, `glcm_trials.csv` son işlem ve GLCM ayar denemeleri.
 - `segmentation.csv` kare bazlı ST, GT ve sayım ölçütleri, süre. `stage` son işlemden önce veya sonra. `segmentation_summary.csv` özet.
+- `timing.csv` doğrulama karelerinde yöntem ve donanım başına ortalama süre.
 - `cells.csv` çekirdek başına 24 öznitelik ve D15 dokusu (`norm_` önekli). `valid = 0` olan nesneler kenara değiyor ve sınıflandırmaya girmiyor.
 - `frames.csv` kare başına 72 öznitelik.
 - `selection.csv` sınıf istatistikleri, Fisher puanı, Cohen d, sıralama ve seçim durumu.
@@ -63,6 +65,8 @@ Ham görüntü, maske ve bunları içeren şekiller depoda yok. Defterler onlar�
 
 ## Test kaydı
 
-Ayarlar ve test tahminleri, test ölçütlerinden önceki commit'te. `lock.json` bu dosyaların SHA-256 özetlerini tutuyor ve `test_evaluation.ipynb` çalışmadan önce özetleri doğruluyor.
+Ayarlar ve test tahminleri, test ölçütlerinden önceki commit'te. `lock.json` bu dosyaların, nesne etiketlerinin ve ilgili kodun SHA-256 özetlerini tutuyor. `test_evaluation.ipynb` özetleri ve kilidin commit'lendiğini doğrulamadan test referanslarını okumuyor.
+
+Başka bir ekran kartında sıfırdan eğitim ağırlıkları biraz değiştirebilir. Bu durumda `main.ipynb` kilitten farklı dosyaları yazdırır. Yeni bir koşu için `lock.json` silinip aynı sıra izlenmeli.
 
 Veri kaynağı [Cell Tracking Challenge](https://celltrackingchallenge.net/2d-datasets/). Başlangıç defteri dersin öğretim elemanından.

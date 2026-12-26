@@ -77,7 +77,8 @@ def match_by_iou(reference: np.ndarray, labels: np.ndarray, minimum: float = 0.5
 
 
 def match_markers(tra: np.ndarray, labels: np.ndarray) -> list[tuple[int, int, float]]:
-    """TRA işaretini en çok örtüştüğü nesneye bire bir bağlar."""
+    """TRA işaretini yalnız en çok örtüştüğü nesneye bağlar. Aynı nesneyi isteyenlerden örtüşmesi büyük olan alır."""
     table = overlap_table(tra, labels).astype(float)
     table[0], table[:, 0] = 0, 0
+    table[table < table.max(axis=1, keepdims=True)] = 0
     return greedy_pairs(table, 1)

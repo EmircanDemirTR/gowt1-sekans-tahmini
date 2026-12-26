@@ -18,7 +18,7 @@ Objects = dict[str, dict[Key, np.ndarray]]  # yöntem -> kare -> nesne etiketler
 UNIT_LIMITS = (0.0, 1.0)
 BOUNDARY_FEATURES = ("area", "perimeter", "circularity", "mean", "contrast", "entropy", "joint_entropy")
 BACKGROUND_RADIUS = 3
-REGION_SHARE = 0.5  # B1: nesnenin en az bu oranı doğrulanmış GT bölgesinde olmalı.
+MIN_CLASS_CELLS = 2  # B1: geliştirmede sınıf merkezi için gereken en az çekirdek.
 KEY = ["method", *FRAME_KEY, "object_id"]
 
 
@@ -48,6 +48,15 @@ def d07(cells: pd.DataFrame) -> tuple[CentroidModel, pd.DataFrame]:
     valid = cells[cells["valid"] == 1]
     train = valid[valid["split"] == "train"]
     return CentroidModel.fit(train[list(FEATURES)], train["label"]), valid
+
+
+def two_class_scores(target: pd.Series, predicted: pd.Series) -> dict:
+    """Sınıflardan biri kalmamışsa iki sınıfı karşılaştıran ölçütler tanımsızdır."""
+    scores = classification_metrics(target, predicted)
+    chosen = {k: scores[k] for k in ("n0", "n1", "accuracy", "balanced_accuracy", "f1")}
+    if not (chosen["n0"] and chosen["n1"]):
+        chosen |= {"balanced_accuracy": NA, "f1": NA}
+    return chosen
 
 
 def preprocessing_control(cells: pd.DataFrame, objects: Objects, split: pd.DataFrame,
@@ -122,25 +131,34 @@ def relabel_gt(keys: list[Key]) -> tuple[dict[Key, np.ndarray], dict[tuple[str, 
 
 def reference_mask_experiment(cells: pd.DataFrame, objects: Objects, gt_cells: pd.DataFrame,
                               keys: list[Key]) -> pd.DataFrame:
-    """B1: D07'yi aynı açıklamalı karelerde A, B ve GT maskeleriyle kurar ve testte karşılaştırır."""
+    """B1: D07'yi aynı açıklamalı karelerde A, B ve GT maskeleriyle kurar ve testte karşılaştırır.
+
+    A ve B'den yalnız bütün pikselleri doğrulanmış GT bölgesinde olan nesneler alınır. Üç maskeden
+    birinde geçerli çekirdeği kalmayan kare hepsinden çıkarılır.
+    """
     inside = set()
     for key in keys:
         region = gt_region(*(read_label(*key, kind) for kind in ("GT", "TRA", "ST")))
         for method, frames in objects.items():
             labels = frames[key]
-            share = np.bincount(labels[region], minlength=labels.max() + 1) / np.maximum(1, np.bincount(labels.ravel()))
-            inside |= {(method, *key, int(i)) for i in np.flatnonzero(share >= REGION_SHARE) if i}
+            outside = np.bincount(labels[~region], minlength=labels.max() + 1)
+            inside |= {(method, *key, int(i)) for i in positive_ids(labels) if outside[i] == 0}
     chosen = cells[[tuple(row) in inside for row in cells[KEY].itertuples(index=False, name=None)]]
+    tables = {m: t[t["valid"] == 1].set_index(FRAME_KEY) for m, t in [*chosen.groupby("method"), ("GT", gt_cells)]}
+    common = set.intersection(set(keys), *(set(t.index) for t in tables.values()))
     rows = []
-    for method, table in [*chosen.groupby("method"), ("GT", gt_cells)]:
-        model, valid = d07(table)
-        train, test = (valid[valid["split"] == name] for name in ("train", "test"))
-        scores = classification_metrics(test["label"], model.predict(test)["predicted"])
+    for method, table in tables.items():
+        table = table[table.index.isin(common)].reset_index()
+        train, test = (table[table["split"] == name] for name in ("train", "test"))
         row = {"mask": method}
         for name, group in (("train", train), ("test", test)):
             for c in (0, 1):
                 part = group[group["label"] == c]
                 row |= {f"{name}_frames_{c}": len(part[FRAME_KEY].drop_duplicates()), f"{name}_cells_{c}": len(part)}
+        enough = min(row["train_cells_0"], row["train_cells_1"]) >= MIN_CLASS_CELLS
+        scores = {"balanced_accuracy": NA, "f1": NA, "accuracy": NA}
+        if enough and len(test):
+            scores = two_class_scores(test["label"], d07(table)[0].predict(test)["predicted"])
         rows.append(row | {k: scores[k] for k in ("balanced_accuracy", "f1", "accuracy")})
     return pd.DataFrame(rows)
 
@@ -160,9 +178,7 @@ def common_cell_experiment(matches: pd.DataFrame, predictions: pd.DataFrame) -> 
         for scope, target, predicted in (
                 ("tüm nesneler", everything["label"], everything["predicted"]),
                 ("ortak GT çekirdekleri", joined["label"], joined[f"{method}_predicted"])):
-            scores = classification_metrics(target, predicted)
-            rows.append({"method": method, "scope": scope, **{k: scores[k] for k in
-                         ("n0", "n1", "accuracy", "balanced_accuracy", "f1")}})
+            rows.append({"method": method, "scope": scope, **two_class_scores(target, predicted)})
     a, b = (joined[f"{m}_predicted"] == joined["label"] for m in ("A", "B"))
     agreement = pd.DataFrame([{"group": name, "both_correct": int((a & b)[mask].sum()),
                                "only_A": int((a & ~b)[mask].sum()), "only_B": int((~a & b)[mask].sum()),
@@ -231,12 +247,11 @@ def track_experiment(objects: Objects, predictions: pd.DataFrame, split: pd.Data
             markers += len(positive_ids(tra))
             links += [{"sequence": key[0], "frame": key[1], "object_id": o, "track": t}
                       for t, o, _ in match_markers(tra, frames[key])]
-        links = pd.DataFrame(links)
+        links = pd.DataFrame(links, columns=[*FRAME_KEY, "object_id", "track"])
         matched = d07_test[d07_test["method"] == method].merge(links, on=[*FRAME_KEY, "object_id"])
         shared = np.array([t in seen[s] for s, t in zip(matched["sequence"], matched["track"])], dtype=bool)
         for scope, group in (("eşleşen tüm nesneler", matched), ("ortak izler çıkarıldı", matched[~shared])):
-            scores = classification_metrics(group["label"], group["predicted"])
             rows.append({"method": method, "scope": scope, "markers": markers, "unmatched_markers": markers - len(links),
                          "border_excluded": len(links) - len(matched),
-                         **{k: scores[k] for k in ("n0", "n1", "accuracy", "balanced_accuracy", "f1")}})
+                         **two_class_scores(group["label"], group["predicted"])})
     return pd.DataFrame(rows), tracks

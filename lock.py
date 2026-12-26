@@ -2,15 +2,25 @@
 
 import hashlib
 import json
+import subprocess
 from pathlib import Path
+
+import numpy as np
 
 LOCK = Path("lock.json")
 LOCKED_FILES = ("config.json", "split.csv", "best_model.pth", "cells.csv", "frames.csv", "selection.csv",
-                "predictions.csv", "dataset.py", "classical.py", "unet.py", "objects.py", "features.py",
-                "selection.py", "classify.py")
+                "predictions.csv", "visual_guess.csv", "dataset.py", "classical.py", "unet.py", "objects.py",
+                "postprocess_search.py", "seg_metrics.py", "segmentation.py", "features.py", "selection.py",
+                "classify.py", "controls.py", "outputs/objects_A.npz", "outputs/objects_B.npz")
 
 
 def digest(path: str) -> str:
+    if path.endswith(".npz"):  # ZIP başlığı değişebilir. Yalnız dizi adları ve içerikleri özetlenir.
+        total = hashlib.sha256()
+        with np.load(path) as arrays:
+            for name in sorted(arrays.files):
+                total.update(name.encode() + arrays[name].tobytes())
+        return total.hexdigest()
     contents = Path(path).read_bytes()
     if not path.endswith(".pth"):
         contents = contents.replace(b"\r\n", b"\n")
@@ -33,7 +43,12 @@ def write_lock() -> str:
     return f"{len(LOCKED_FILES)} dosyanın özeti {LOCK} dosyasına yazıldı."
 
 
-def verify_lock() -> None:
+def verify_lock() -> str:
+    """Dosyaları kilitle, kilidi de git kaydıyla karşılaştırır. Kilidin commit kimliğini döndürür."""
     changed = changed_files()
     if changed:
         raise ValueError(f"Test tahminleri kilitlendikten sonra değişen dosyalar: {', '.join(changed)}")
+    git = lambda *args: subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+    if git("status", "--porcelain", "--", str(LOCK), "predictions.csv", "config.json"):
+        raise ValueError("Test ölçütlerinden önce ayarları, tahminleri ve lock.json dosyasını commit'le.")
+    return git("log", "-1", "--format=%h", "--", str(LOCK))
