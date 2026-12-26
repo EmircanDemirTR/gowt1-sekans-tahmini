@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from scipy import ndimage as ndi
-from skimage.morphology import reconstruction
+from skimage.morphology import local_maxima, reconstruction
 from skimage.segmentation import watershed
 
 EIGHT_NEIGHBOURS = np.ones((3, 3), dtype=int)
@@ -53,9 +53,9 @@ def split_touching(labels: np.ndarray, depth: float) -> np.ndarray:
         # Bir piksellik pay, kutu kenarındaki uzaklıkların da arka plana ölçülmesini sağlar.
         mask = np.pad(labels[box] == number, 1)
         distance = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
-        # Tepeler: `depth` pikselden küçük dalgalanmalar yeniden kurulumla düzleşir.
+        # `depth` pikselden küçük dalgalanmalar yeniden kurulumla düzleşir. Her düzlük tek işaretçidir.
         plateau = reconstruction(np.maximum(distance - depth, 0), distance)
-        markers, parts = ndi.label(mask & (distance - plateau >= depth - 1e-4), structure=EIGHT_NEIGHBOURS)
+        markers, parts = ndi.label(local_maxima(plateau) & mask, structure=EIGHT_NEIGHBOURS)
         if parts > 1:
             pieces = watershed(-distance, markers, mask=mask, connectivity=2)[1:-1, 1:-1]
         else:

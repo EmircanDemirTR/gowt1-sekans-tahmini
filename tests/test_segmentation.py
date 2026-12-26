@@ -57,6 +57,11 @@ class ObjectTests(unittest.TestCase):
         np.testing.assert_array_equal(labels > 0, pair)
         self.assertEqual(extract_objects(disk((80, 120), (40, 40), 20), config).max(), 1)
 
+    def test_equal_distance_peaks_in_one_nucleus_are_one_marker(self):
+        # Merkezleri 6 piksel arayla iki disk: eşit iki tepe, aralarındaki boyun yalnız 0,2 piksel sığ.
+        nucleus = disk((80, 90), (40, 40), 20) | disk((80, 90), (40, 46), 20)
+        self.assertEqual(extract_objects(nucleus, PostProcess(watershed_depth=1.5)).max(), 1)
+
     def test_border(self):
         labels = np.zeros((10, 10), dtype=int)
         labels[0, 3], labels[5, 5], labels[7, 9] = 1, 2, 3
