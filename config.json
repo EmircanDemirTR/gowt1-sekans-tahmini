@@ -1,0 +1,311 @@
+{
+  "seed": 11032,
+  "classes": {
+    "01": 0,
+    "02": 1
+  },
+  "splits": {
+    "test": "000–016",
+    "val": "022–037",
+    "train": "043–091",
+    "buffer": "017–021, 038–042"
+  },
+  "method_A": {
+    "midterm_pipeline": "E67",
+    "midterm_lock_commit": "2b75459",
+    "midterm": {
+      "clahe_clip": 2.0,
+      "clahe_grid": [
+        8,
+        8
+      ],
+      "gaussian_size": 5,
+      "adaptive_block": 151,
+      "adaptive_c": -8,
+      "closing_size": 5,
+      "closing_iterations": 1
+    },
+    "midterm_postprocess": {
+      "fill_holes": false,
+      "closing_size": 0,
+      "opening_size": 0,
+      "min_area": 50,
+      "watershed_depth": 0.0
+    },
+    "final": {
+      "clahe_clip": 2.0,
+      "clahe_grid": [
+        8,
+        8
+      ],
+      "gaussian_size": 5,
+      "adaptive_block": 151,
+      "adaptive_c": -5,
+      "closing_size": 5,
+      "closing_iterations": 1
+    },
+    "postprocess": {
+      "fill_holes": true,
+      "closing_size": 9,
+      "opening_size": 0,
+      "min_area": 300,
+      "watershed_depth": 0.0
+    }
+  },
+  "method_B": {
+    "patch": 256,
+    "batch": 8,
+    "max_epochs": 30,
+    "patience": 5,
+    "lr": 0.001,
+    "threshold": 0.5,
+    "lo": 0,
+    "hi": 255,
+    "best_epoch": 21,
+    "epochs_run": 26,
+    "val_dice": 0.9722567882162446,
+    "gpu": "NVIDIA GeForce GTX 1650",
+    "torch": "2.14.1+cu130",
+    "postprocess": {
+      "fill_holes": true,
+      "closing_size": 15,
+      "opening_size": 5,
+      "min_area": 300,
+      "watershed_depth": 3.0
+    }
+  },
+  "objects": {
+    "connectivity": 8,
+    "border_rule": "kenara değen nesne sayılır, sınıflandırmaya girmez"
+  },
+  "features": {
+    "intensity_range": [
+      0,
+      255
+    ],
+    "histogram_bins": 256,
+    "glcm": {
+      "levels": 32,
+      "distance": 1
+    },
+    "glcm_directions": [
+      [
+        0,
+        1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "glcm_symmetric": true,
+    "std_ddof": 0,
+    "skew_kurtosis_bias": false,
+    "kurtosis_fisher": true,
+    "perimeter": "skimage.measure.regionprops perimeter (neighborhood=4)",
+    "measured_on": "yalnız maske içi, ham piksel, float64",
+    "clipping": "aralık dışı en yakın sınıra",
+    "quantization": "q = min(L - 1, floor(L * x)), x = (v - min) / (max - min)",
+    "entropy": "-sum(p * log2 p), p > 0",
+    "glcm_average": "geçerli yönlerin eşit ağırlıklı ortalaması",
+    "zero_denominator": "NA",
+    "constant_correlation": "NA",
+    "d15_constant_object": "sekiz doku değeri NA",
+    "missing_values": "geliştirme medyanı",
+    "groups": {
+      "intensity": [
+        "mean",
+        "median",
+        "std",
+        "min",
+        "max",
+        "skewness",
+        "kurtosis",
+        "entropy"
+      ],
+      "shape": [
+        "area",
+        "perimeter",
+        "circularity",
+        "eccentricity",
+        "solidity",
+        "major_axis",
+        "minor_axis",
+        "axis_ratio"
+      ],
+      "texture": [
+        "contrast",
+        "dissimilarity",
+        "homogeneity",
+        "energy",
+        "asm",
+        "correlation",
+        "joint_entropy",
+        "max_probability"
+      ]
+    }
+  },
+  "d07_preprocessing": {
+    "minmax": "kare bazlı, [0, 1], sabit kare 0",
+    "feature_range": [
+      0,
+      1
+    ],
+    "clahe": {
+      "input": "round(255 * minmax), uint8",
+      "clipLimit": 2.0,
+      "tileGridSize": [
+        8,
+        8
+      ],
+      "output": "/ 255"
+    }
+  },
+  "selection": {
+    "spearman_limit": 0.9,
+    "fisher_epsilon": 1e-12,
+    "statistics_ddof": 1
+  },
+  "experiments": {
+    "A": {
+      "dimensions": {
+        "D01": 8,
+        "D02": 8,
+        "D03": 8,
+        "D04": 16,
+        "D05": 16,
+        "D06": 16,
+        "D07": 24,
+        "D08": 10,
+        "D09": 5,
+        "D10": 3,
+        "D11": 1,
+        "D15": 16,
+        "D12": 3,
+        "D13": 71,
+        "D14": 10,
+        "D16": 16
+      },
+      "d12_source": "D10",
+      "d12_validation": {
+        "D08": 1.0,
+        "D09": 1.0,
+        "D10": 1.0
+      },
+      "d11": {
+        "feature": "homogeneity",
+        "threshold": 0.548080214621942
+      },
+      "D08": [
+        "homogeneity",
+        "skewness",
+        "min",
+        "circularity",
+        "kurtosis",
+        "axis_ratio",
+        "minor_axis",
+        "perimeter",
+        "major_axis",
+        "dissimilarity"
+      ],
+      "D09": [
+        "homogeneity",
+        "skewness",
+        "min",
+        "circularity",
+        "kurtosis"
+      ],
+      "D10": [
+        "homogeneity",
+        "skewness",
+        "min"
+      ],
+      "D14": [
+        "max_probability_median",
+        "median_std",
+        "homogeneity_mean",
+        "max_median",
+        "std_std",
+        "skewness_mean",
+        "major_axis_std",
+        "kurtosis_median",
+        "min_std",
+        "joint_entropy_std"
+      ]
+    },
+    "B": {
+      "dimensions": {
+        "D01": 8,
+        "D02": 8,
+        "D03": 8,
+        "D04": 16,
+        "D05": 16,
+        "D06": 16,
+        "D07": 24,
+        "D08": 10,
+        "D09": 5,
+        "D10": 3,
+        "D11": 1,
+        "D15": 16,
+        "D12": 3,
+        "D13": 71,
+        "D14": 10,
+        "D16": 16
+      },
+      "d12_source": "D10",
+      "d12_validation": {
+        "D08": 1.0,
+        "D09": 1.0,
+        "D10": 1.0
+      },
+      "d11": {
+        "feature": "dissimilarity",
+        "threshold": 1.2242748093212859
+      },
+      "D08": [
+        "dissimilarity",
+        "skewness",
+        "kurtosis",
+        "circularity",
+        "solidity",
+        "min",
+        "axis_ratio",
+        "major_axis",
+        "perimeter",
+        "minor_axis"
+      ],
+      "D09": [
+        "dissimilarity",
+        "skewness",
+        "kurtosis",
+        "circularity",
+        "solidity"
+      ],
+      "D10": [
+        "dissimilarity",
+        "skewness",
+        "kurtosis"
+      ],
+      "D14": [
+        "energy_median",
+        "median_std",
+        "std_mean",
+        "median_median",
+        "asm_mean",
+        "max_median",
+        "skewness_median",
+        "correlation_median",
+        "area_std",
+        "entropy_std"
+      ]
+    }
+  }
+}

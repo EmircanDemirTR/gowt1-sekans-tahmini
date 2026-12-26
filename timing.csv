@@ -1,0 +1,4 @@
+method,device,frames,ms
+A,CPU,32,38.86823125
+B,CUDA,32,177.4429125
+B,CPU,8,862.423925
