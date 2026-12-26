@@ -30,10 +30,15 @@ def separation(values: np.ndarray, target: np.ndarray) -> dict:
     m0, m1, s0, s1 = zero.mean(), one.mean(), zero.std(ddof=1), one.std(ddof=1)
     n0, n1 = len(zero), len(one)
     pooled = np.sqrt(((n0 - 1) * s0 ** 2 + (n1 - 1) * s1 ** 2) / (n0 + n1 - 2))
-    return {"mean_0": m0, "std_0": s0, "median_0": np.median(zero),
-            "mean_1": m1, "std_1": s1, "median_1": np.median(one),
-            "fisher": (m1 - m0) ** 2 / (s1 ** 2 + s0 ** 2 + FISHER_EPSILON),
+    return {"fisher": (m1 - m0) ** 2 / (s1 ** 2 + s0 ** 2 + FISHER_EPSILON),
             "cohen_d": (m1 - m0) / pooled if pooled else np.nan}
+
+
+def class_summary(values: pd.Series, target: np.ndarray) -> dict:
+    """Doldurulmamış geçerli gözlemlerin sınıf özetleri."""
+    groups = [(c, values[target == c].dropna()) for c in (0, 1)]
+    return {f"{name}_{c}": value for c, v in groups
+            for name, value in (("n_valid", len(v)), ("mean", v.mean()), ("std", v.std(ddof=1)), ("median", v.median()))}
 
 
 def rank_features(train: pd.DataFrame, target: np.ndarray) -> pd.DataFrame:
@@ -46,10 +51,9 @@ def rank_features(train: pd.DataFrame, target: np.ndarray) -> pd.DataFrame:
     filled = train.fillna(train.median())
     rows = []
     for name in train.columns:
-        valid = train[name].notna().to_numpy()
-        row = {"feature": name, "n_valid_0": int((valid & (target == 0)).sum()),
-               "n_valid_1": int((valid & (target == 1)).sum()), "status": unusable.get(name, "")}
-        rows.append(row | ({} if name in unusable else separation(filled[name].to_numpy(), target)))
+        row = {"feature": name, "status": unusable.get(name, ""), **class_summary(train[name], target)}
+        scores = {"fisher": np.nan, "cohen_d": np.nan}
+        rows.append(row | (scores if name in unusable else separation(filled[name].to_numpy(), target)))
     table = pd.DataFrame(rows).sort_values("fisher", ascending=False, kind="stable", na_position="last",
                                            ignore_index=True)
     usable = [name for name in table["feature"] if name not in unusable]

@@ -11,6 +11,7 @@ from selection import finite, rank_features, top, unusable_columns
 
 FRAME_KEY = ["sequence", "frame"]
 NO_DECISION = -1
+TIE_TOLERANCE = 1e-12  # Kayan nokta yuvarlaması kadar fark eşitlik sayılır.
 STATISTICS = {"mean": lambda v: v.mean(), "std": lambda v: v.std(ddof=0), "median": lambda v: v.median()}
 FRAME_FEATURES = tuple(f"{name}_{stat}" for name in FEATURES for stat in STATISTICS)
 GROUPS = {"D01": INTENSITY, "D02": SHAPE, "D03": TEXTURE, "D04": INTENSITY + SHAPE, "D05": INTENSITY + TEXTURE,
@@ -50,7 +51,7 @@ class CentroidModel:
         """d0, d1 ve sınıf. Eşit uzaklıkta sınıf 0 seçilir."""
         z = self.standardize(table)
         d0, d1 = (np.linalg.norm(z - center, axis=1) for center in self.centers)
-        return pd.DataFrame({"d0": d0, "d1": d1, "predicted": (d1 < d0).astype(int)}, index=table.index)
+        return pd.DataFrame({"d0": d0, "d1": d1, "predicted": (d0 - d1 > TIE_TOLERANCE).astype(int)}, index=table.index)
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ def vote(cells: pd.DataFrame, frames: pd.DataFrame) -> pd.DataFrame:
         mean_d0, mean_d1 = group["d0"].mean(), group["d1"].mean()
         if n0 != n1:
             predicted, reason = int(n1 > n0), "çoğunluk"
-        elif mean_d0 != mean_d1:
+        elif abs(mean_d0 - mean_d1) > TIE_TOLERANCE:
             predicted, reason = int(mean_d1 < mean_d0), "eşit oy, küçük ortalama uzaklık"
         else:
             predicted, reason = 0, "ikinci eşitlik, sınıf 0"
@@ -106,6 +107,7 @@ def vote(cells: pd.DataFrame, frames: pd.DataFrame) -> pd.DataFrame:
 
 def summarize_frames(cells: pd.DataFrame, frames: pd.DataFrame) -> pd.DataFrame:
     """Geçerli çekirdeklerden 24 × 3 = 72 kare özniteliği. Çekirdeksiz kare NA satırıyla korunur."""
+    cells = cells[FRAME_KEY].join(finite(cells[list(FEATURES)]))
     groups = dict(list(cells.groupby(FRAME_KEY)))
     rows = []
     for key in frames[FRAME_KEY].itertuples(index=False, name=None):
@@ -148,7 +150,7 @@ class MethodRun:
 
 def fit_method(cells: pd.DataFrame, frames: pd.DataFrame) -> MethodRun:
     """Bütün modelleri geliştirmede kurar, D12'nin kaynağını doğrulamada seçer."""
-    valid = cells[cells["valid"] == 1]
+    valid = cells[cells["valid"] == 1].reset_index(drop=True)
     train = valid[valid["split"] == "train"]
     target = train["label"].to_numpy()
     ranking = rank_features(train[list(FEATURES)], target)
@@ -176,7 +178,7 @@ def fit_method(cells: pd.DataFrame, frames: pd.DataFrame) -> MethodRun:
 
 def predict_method(run: MethodRun, cells: pd.DataFrame, frames: pd.DataFrame, split: str) -> pd.DataFrame:
     """Bir veri grubunda 16 deneyin tahmin kayıtları."""
-    group = cells[(cells["valid"] == 1) & (cells["split"] == split)]
+    group = cells[(cells["valid"] == 1) & (cells["split"] == split)].reset_index(drop=True)
     frame_list = frames[frames["split"] == split][FRAME_KEY + ["split", "label"]]
     parts, votes = [], {"D12": run.d12_source, "D16": "D15"}
     by_experiment = {}

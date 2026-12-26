@@ -52,6 +52,11 @@ class FeatureTests(unittest.TestCase):
         np.testing.assert_allclose(first[list(NORM_TEXTURE)], second[list(NORM_TEXTURE)])
         self.assertFalse(np.allclose(first[list(TEXTURE)], second[list(TEXTURE)]))
 
+    def test_glcm_settings_do_not_change_normalized_texture(self):
+        first, second = (extract_features(self.image, self.labels, LIMITS, t) for t in (TextureConfig(), TextureConfig(16, 2)))
+        np.testing.assert_array_equal(first[list(NORM_TEXTURE)], second[list(NORM_TEXTURE)])
+        self.assertFalse(np.allclose(first[list(TEXTURE)], second[list(TEXTURE)]))
+
     def test_constant_object_is_missing_not_zero(self):
         flat = np.full_like(self.image, 80)
         table = extract_features(flat, self.labels, LIMITS)
@@ -64,6 +69,12 @@ class FeatureTests(unittest.TestCase):
         table = extract_features(self.image, self.labels, LIMITS)
         self.assertEqual(table["valid"].tolist(), [1, 1, 0])
         self.assertEqual(len([c for c in table if c in FEATURES]), 24)
+
+    def test_gaps_in_object_ids_keep_rows_together(self):
+        gapped = np.where(self.labels == 2, 12, self.labels)
+        first, second = (extract_features(self.image, x, LIMITS) for x in (self.labels, gapped))
+        self.assertEqual(second["object_id"].tolist(), [1, 12])
+        np.testing.assert_allclose(first.drop(columns="object_id"), second.drop(columns="object_id"))
 
     def test_quantization_edges(self):
         self.assertEqual(quantize(np.array([0, 0.03124, 0.03125, 1.0]), 32).tolist(), [0, 0, 1, 31])

@@ -152,10 +152,13 @@ def extract_features(image: np.ndarray, labels: np.ndarray, limits: tuple[float,
                      **intensity_features(image[region.slice][region.image], limits), **shape_features(region)})
     common = texture_features(quantize(to_unit(image, limits), texture.levels), labels, texture)
     unit, low, high = object_unit(image, labels)
-    own = texture_features(quantize(unit, texture.levels), labels, texture)
+    own = texture_features(quantize(unit, MAIN_TEXTURE.levels), labels, MAIN_TEXTURE)
     own[high == low] = np.nan
     own.columns = NORM_TEXTURE
-    return pd.concat([pd.DataFrame(rows), common, own], axis=1)
+    table = pd.DataFrame(rows)
+    # Doku satırları 1..en büyük kimlik sırasındadır. Kimliklerde boşluk varsa yalnız var olanlar alınır.
+    present = table["object_id"] - 1
+    return pd.concat([table, *(t.iloc[present].reset_index(drop=True) for t in (common, own))], axis=1)
 
 
 def frame_minmax(image: np.ndarray) -> tuple[np.ndarray, bool]:
