@@ -25,6 +25,15 @@ python -m nbconvert --to notebook --execute main.ipynb --output-dir outputs
 
 `python -m unittest discover -s tests` birim testlerini çalıştırır.
 
+Raporu yeniden üretmek için `outputs/` şekilleri gerekir. Defterlerden sonra:
+
+```
+python -m pip install -r rapor/requirements.txt
+python rapor/teknik_rapor.py
+```
+
+Rapor Windows'taki Cambria yazı tipini kullanıyor.
+
 ## Seed ve donanım
 
 Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğitim, karıştırma ve örnek seçimi bu değeri kullanıyor. Eğitim NVIDIA GeForce GTX 1650 (4 GB) üzerinde yapıldı. Seçilen epoch `config.json` içinde (`method_B.best_epoch`), süre `training.csv` dosyasının son satırında.
@@ -43,6 +52,7 @@ Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğit
 | `selection.py`, `classify.py` | Öznitelik seçimi, D01–D16, ölçütler |
 | `controls.py`, `visual_guess.py` | Üç kontrol incelemesi ve B1–B4 |
 | `lock.py`, `plot_style.py` | Test kilidi, grafik biçimi |
+| `rapor/` | `Rapor.pdf` üretimi. Tablolar CSV dosyalarından okunur |
 
 ## Sonuç dosyaları
 
@@ -65,7 +75,7 @@ Ham görüntü, maske ve bunları içeren şekiller depoda yok. Defterler onlar�
 
 ## Test kaydı
 
-Ayarlar ve test tahminleri, test ölçütlerinden önceki commit'te. `lock.json` bu dosyaların, nesne etiketlerinin ve ilgili kodun SHA-256 özetlerini tutuyor. `test_evaluation.ipynb` özetleri ve kilidin commit'lendiğini doğrulamadan test referanslarını okumuyor.
+Ayarlar ve test tahminleri `d9cda20`, test ölçütleri `8bbe3c6` commit'inde. `lock.json` bu dosyaların, nesne etiketlerinin ve ilgili kodun SHA-256 özetlerini tutuyor. `test_evaluation.ipynb` özetleri ve kilidin commit'lendiğini doğrulamadan test referanslarını okumuyor.
 
 Başka bir ekran kartında sıfırdan eğitim ağırlıkları biraz değiştirebilir. Bu durumda `main.ipynb` kilitten farklı dosyaları yazdırır. Yeni bir koşu için `lock.json` silinip aynı sıra izlenmeli.
 
