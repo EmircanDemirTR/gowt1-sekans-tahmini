@@ -38,7 +38,7 @@ Rapor Windows'taki Cambria yazı tipini kullanıyor.
 
 ## Seed ve donanım
 
-Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğitim, karıştırma ve örnek seçimi bu değeri kullanıyor. Eğitim NVIDIA GeForce GTX 1650 (4 GB) üzerinde yapıldı. Seçilen epoch `config.json` içinde (`method_B.best_epoch`), süre `training.csv` dosyasının son satırında.
+Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğitim, karıştırma ve örnek seçimi bu değeri kullanıyor. Eğitimi Google Colab yerine kendi bilgisayarımda, `UNet_Starter.ipynb` defteriyle NVIDIA GeForce GTX 1650 (4 GB) üzerinde yaptım. Defterdeki Colab bölümleri duruyor. Seçilen epoch `config.json` içinde (`method_B.best_epoch`), süre `training.csv` dosyasının son satırında.
 
 ## Kod
 
