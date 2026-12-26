@@ -17,6 +17,8 @@ Vize projesi: [gowt1-hucre-sayimi](https://github.com/EmircanDemirTR/gowt1-hucre
 | 3 | ayarlar, tahminler ve `lock.json` için commit | |
 | 4 | `test_evaluation.ipynb` | `segmentation.csv` ve `metrics.csv` test satırları, kontrol ve bonus tabloları |
 
+Eğitilmiş ağırlıklar ve eğitim ayarları depoda. Eğitimi yinelemeden doğrudan `main.ipynb` ile başlanabilir.
+
 Defteri komut satırından çalıştırmak için:
 
 ```
@@ -52,7 +54,7 @@ Seed, öğrenci numaramın son beş hanesi + 2026: `09006 + 2026 = 11032`. Eğit
 | `selection.py`, `classify.py` | Öznitelik seçimi, D01–D16, ölçütler |
 | `controls.py`, `visual_guess.py` | Üç kontrol incelemesi ve B1–B4 |
 | `lock.py`, `plot_style.py` | Test kilidi, grafik biçimi |
-| `rapor/` | `Rapor.pdf` üretimi. Tablolar CSV dosyalarından okunur |
+| `rapor/` | `Rapor.pdf` üretimi. Tablolar CSV dosyalarından okunur. `kenar_pikseli.py` ve `oy_farki.py` metindeki iki ek ölçümü yazdırır |
 
 ## Sonuç dosyaları
 
@@ -77,6 +79,10 @@ Ham görüntü, maske ve bunları içeren şekiller depoda yok. Defterler onlar�
 
 Ayarlar ve test tahminleri `d9cda20`, test ölçütleri `8bbe3c6` commit'inde. `lock.json` bu dosyaların, nesne etiketlerinin ve ilgili kodun SHA-256 özetlerini tutuyor. `test_evaluation.ipynb` özetleri ve kilidin commit'lendiğini doğrulamadan test referanslarını okumuyor.
 
-Başka bir ekran kartında sıfırdan eğitim ağırlıkları biraz değiştirebilir. Bu durumda `main.ipynb` kilitten farklı dosyaları yazdırır. Yeni bir koşu için `lock.json` silinip aynı sıra izlenmeli.
+### Yeniden üretim
+
+- **Test sonuçları:** Depodaki dosyalar ve özel teslimdeki `outputs/objects_A.npz`, `outputs/objects_B.npz` ile doğrudan `test_evaluation.ipynb` çalıştırılır. Temiz bir klonda bütün CSV dosyaları ve grafikler aynı çıktı. Etiket dosyaları maske içerdiği için depoda yok.
+- **Baştan koşu:** `main.ipynb` U-Net maskelerini piksel piksel aynı üretiyor. OpenCV'nin hızlandırılmış uzaklık dönüşümü ise her süreçte son basamakta farklı sonuç verebiliyor ve B'nin watershed çizgisi birkaç piksel kayıyor. Denemede 164 karenin 17'sinde 1–17 piksel yer değiştirdi. Nesne sayıları ve test tahminleri aynı kaldı, doğrulamada iki çekirdeğin tahmini değişti. Bunu test ölçütlerinden sonra fark ettiğim için kilitli kodu değiştirmedim.
+- Baştan koşudan sonra `test_evaluation.ipynb` kilit farkı nedeniyle durur. Yeni sonuçlarla devam etmek için `lock.json` silinip aynı sıra izlenmeli. Sıfırdan eğitim ağırlıkları da biraz değiştirebilir.
 
 Veri kaynağı [Cell Tracking Challenge](https://celltrackingchallenge.net/2d-datasets/). Başlangıç defteri dersin öğretim elemanından.
